@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Client Details Form</title>
+  <style>
+    /* Base page styling: centers the form card and keeps it readable on mobile */
+    :root {
+      --accent: #2563eb;
+      --error: #dc2626;
+      --success: #16a34a;
+      --border: #d1d5db;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      color: #1f2937;
+      background: #f3f4f6;
+      padding: 1rem;
+    }
+
+    /* White card that holds the whole form */
+    .form-wrapper {
+      max-width: 560px;
+      margin: 2rem auto;
+      background: #fff;
+      border-radius: 12px;
+      padding: 2rem;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .form-wrapper h1 { margin: 0 0 0.5rem; font-size: 1.5rem; }
+    .form-wrapper > p { margin: 0 0 1.5rem; color: #6b7280; }
+
+    /* One labelled field + its inline error line */
+    .form-field { margin-bottom: 1.25rem; }
+    .form-field label { display: block; font-weight: 600; margin-bottom: 0.35rem; }
+
+    .form-field input,
+    .form-field select,
+    .form-field textarea {
+      width: 100%;
+      padding: 0.6rem 0.75rem;
+      font-size: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+    }
+
+    .form-field textarea { resize: vertical; }
+
+    .form-field input:focus,
+    .form-field select:focus,
+    .form-field textarea:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+      border-color: var(--accent);
+    }
+
+    /* Red border on a field that failed validation */
+    .input-invalid { border-color: var(--error) !important; }
+
+    /* Inline error message under each field; empty until validation fails */
+    .field-error {
+      margin: 0.3rem 0 0;
+      font-size: 0.85rem;
+      color: var(--error);
+      min-height: 1em;
+    }
+
+    button[type="submit"] {
+      width: 100%;
+      padding: 0.75rem;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    button[type="submit"]:hover { background: #1d4ed8; }
+    button[type="submit"]:disabled { background: #93c5fd; cursor: not-allowed; }
+
+    /* Status line under the button: green on success, red on failure */
+    .form-status {
+      margin: 0.75rem 0 0;
+      text-align: center;
+      font-weight: 600;
+      min-height: 1.25em;
+    }
+    .status-success { color: var(--success); }
+    .status-error { color: var(--error); }
+  </style>
+</head>
+<body>
+  <main class="form-wrapper">
+    <h1>Client Details</h1>
+    <p>Fields marked * are required.</p>
+
+    <!-- novalidate turns off browser popups so our own inline validation runs instead -->
+    <form id="clientForm" novalidate>
+
+      <!-- Full name (required) -->
+      <div class="form-field">
+        <label for="fullName">Full name *</label>
+        <input type="text" id="fullName" name="fullName" autocomplete="name" placeholder="e.g. Adaeze Okafor" />
+        <p class="field-error" id="fullNameError" role="alert"></p>
+      </div>
+
+      <!-- Email (required) -->
+      <div class="form-field">
+        <label for="email">Email *</label>
+        <input type="email" id="email" name="email" autocomplete="email" placeholder="you@business.com" />
+        <p class="field-error" id="emailError" role="alert"></p>
+      </div>
+
+      <!-- Phone / WhatsApp number (required) -->
+      <div class="form-field">
+        <label for="phone">Phone / WhatsApp *</label>
+        <input type="tel" id="phone" name="phone" autocomplete="tel" placeholder="e.g. +234 803 123 4567" />
+        <p class="field-error" id="phoneError" role="alert"></p>
+      </div>
+
+      <!-- Business name (optional) -->
+      <div class="form-field">
+        <label for="businessName">Business name</label>
+        <input type="text" id="businessName" name="businessName" autocomplete="organization" placeholder="e.g. Okafor Fabrics" />
+        <p class="field-error" id="businessNameError" role="alert"></p>
+      </div>
+
+      <!-- Message / project details (required) -->
+      <div class="form-field">
+        <label for="message">Message *</label>
+        <textarea id="message" name="message" rows="5"
+          placeholder="Tell us what you need help with"></textarea>
+        <p class="field-error" id="messageError" role="alert"></p>
+      </div>
+
+      <button type="submit" id="submitButton">Submit</button>
+      <p class="form-status" id="formStatus" role="status"></p>
+    </form>
+  </main>
+
+  <script>
+    // Client details form validation — rule-based, no backend.
+    // On a valid submit the payload is logged to the console; replace
+    // submitClientDetails() with a fetch POST when a backend exists.
+
+    // Grab the form and status elements once so every function can use them.
+    const clientForm = document.getElementById("clientForm");
+    const submitButton = document.getElementById("submitButton");
+    const formStatus = document.getElementById("formStatus");
+
+    // Validation rules per field: each returns "" when valid, or an error message.
+    const fieldValidators = {
+      // Full name: required, 2+ chars, letters/spaces/hyphens/apostrophes only.
+      fullName: (value) => {
+        if (!value) return "Please enter your full name.";
+        if (value.length < 2) return "Name looks too short.";
+        if (!/^[\p{L}][\p{L}\s.'-]*$/u.test(value)) return "Name can only contain letters, spaces, and - ' .";
+        return "";
+      },
+
+      // Email: required, must match a simple something@something.tld shape.
+      email: (value) => {
+        if (!value) return "Please enter your email address.";
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return "That email doesn't look right — check for typos.";
+        return "";
+      },
+
+      // Phone: required; strip +, spaces, dashes, parens then require 7–15 digits.
+      phone: (value) => {
+        if (!value) return "Please enter your phone number.";
+        const digitsOnly = value.replace(/[\s()+-]/g, "");
+        if (!/^\d{7,15}$/.test(digitsOnly)) return "Enter a valid phone number, e.g. +234 803 123 4567.";
+        return "";
+      },
+
+      // Business name: optional, but if given it must be at least 2 characters.
+      businessName: (value) => {
+        if (value && value.length < 2) return "Business name looks too short.";
+        return "";
+      },
+
+      // Message: required, ask for at least a sentence of context.
+      message: (value) => {
+        if (!value) return "Please enter a message.";
+        if (value.length < 20) return "A little more detail helps (20+ characters).";
+        return "";
+      },
+    };
+
+    // Show or clear the inline error message for one field.
+    function setFieldError(fieldName, errorMessage) {
+      const inputElement = clientForm.elements[fieldName];
+      document.getElementById(`${fieldName}Error`).textContent = errorMessage;
+      inputElement.classList.toggle("input-invalid", Boolean(errorMessage));
+    }
+
+    // Validate one field by name; returns true when the field is valid.
+    function validateField(fieldName) {
+      const trimmedValue = clientForm.elements[fieldName].value.trim();
+      const errorMessage = fieldValidators[fieldName](trimmedValue);
+      setFieldError(fieldName, errorMessage);
+      return errorMessage === "";
+    }
+
+    // Validate every field; returns true only when the whole form is valid.
+    function validateAllFields() {
+      let formIsValid = true;
+      for (const fieldName of Object.keys(fieldValidators)) {
+        if (!validateField(fieldName)) formIsValid = false;
+      }
+      return formIsValid;
+    }
+
+    // Collect trimmed form values into a plain object ready for a backend.
+    function buildPayload() {
+      const payload = {};
+      for (const fieldName of Object.keys(fieldValidators)) {
+        payload[fieldName] = clientForm.elements[fieldName].value.trim();
+      }
+      return payload;
+    }
+
+    // Placeholder submit target — log the payload until a backend is wired up.
+    async function submitClientDetails(payload) {
+      console.log("Client details payload:", payload);
+      return true;
+    }
+
+    // Show a success or error message under the submit button.
+    function setFormStatus(message, isSuccess) {
+      formStatus.textContent = message;
+      formStatus.classList.toggle("status-success", isSuccess);
+      formStatus.classList.toggle("status-error", !isSuccess);
+    }
+
+    // Handle submit: block the page reload, validate, then "send".
+    clientForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      setFormStatus("", true);
+
+      // Stop here if any field fails validation; focus the first bad field.
+      if (!validateAllFields()) {
+        const firstInvalid = clientForm.querySelector(".input-invalid");
+        if (firstInvalid) firstInvalid.focus();
+        setFormStatus("Please fix the highlighted fields.", false);
+        return;
+      }
+
+      // Disable the button while sending so a double-click can't submit twice.
+      submitButton.disabled = true;
+      try {
+        await submitClientDetails(buildPayload());
+        setFormStatus("Thanks! Your details were captured.", true);
+        clientForm.reset();
+      } catch (submitError) {
+        // If a future backend call fails, tell the user instead of failing silently.
+        console.error("Submit failed:", submitError);
+        setFormStatus("Something went wrong. Please try again.", false);
+      } finally {
+        submitButton.disabled = false;
+      }
+    });
+
+    // Re-validate a field when the user leaves it, and clear its error while
+    // they're typing a correction — instant feedback without being noisy.
+    for (const fieldName of Object.keys(fieldValidators)) {
+      const inputElement = clientForm.elements[fieldName];
+      inputElement.addEventListener("blur", () => validateField(fieldName));
+      inputElement.addEventListener("input", () => setFieldError(fieldName, ""));
+    }
+  </script>
+</body>
+</html>
