@@ -54,3 +54,24 @@ Secrets live in `.env` (gitignored). The full key list with no values is in
 - `npm run start:whatsapp` — WhatsApp MSME bot
 - `npm run dev` — Telegram bot with `--watch`
 - `npm run env:check` — validate `.env`
+
+
+
+
+
+## Project Rules (learned from Client Details Form drill — Assignment 2)
+
+1. Always state the exact tech stack and confirm whether standard tooling 
+   is actually installed (e.g. this project uses plain React + Jest, not 
+   full Create React App) — a vague prompt without this context produced 
+   a plain HTML file instead of a React component.
+
+2. Always specify the target file name and folder explicitly 
+   (e.g. "create src/components/ClientDetailsForm.jsx") — without it, 
+   file naming and placement can't be trusted to match project conventions.
+
+3. Explicitly request accessibility requirements (labels, 
+   aria-describedby) and a test-writing/verification step in the same 
+   prompt — these aren't produced by default just because "validation" 
+   was mentioned, but asking for them upfront produced a fully tested, 
+   accessible component on the first attempt.
